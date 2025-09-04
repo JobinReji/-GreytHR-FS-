@@ -568,22 +568,18 @@ const DeepDiveChart = ({ data = [] }) => {
     theme === "dark" ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.1)";
   const workingColor = "#A0647E";
 
-  // Convert an ISO datetime (or an "HH:mm" string) to ms on a common reference date
-  // Convert an ISO datetime to ms on reference date, using LOCAL time
+  // Convert ISO datetime → reference ms (LOCAL hours/mins only)
   const toRefMs = (isoStringOrTime) => {
-    const ref = new Date(1970, 0, 1); // reference base day
+    const ref = new Date(1970, 0, 1); // baseline date
     if (!isoStringOrTime) return ref.getTime();
 
     const d = new Date(isoStringOrTime);
     if (!isNaN(d.getTime())) {
-      // 👇 use *local* getHours / getMinutes
-      const h = d.getHours();
-      const m = d.getMinutes();
-      ref.setHours(h, m, 0, 0);
+      ref.setHours(d.getHours(), d.getMinutes(), 0, 0); // use local time
       return ref.getTime();
     }
 
-    // fallback: if "HH:mm"
+    // fallback: assume "HH:mm"
     const [h, m] = String(isoStringOrTime).split(":").map(Number);
     ref.setHours(h || 0, m || 0, 0, 0);
     return ref.getTime();
@@ -596,10 +592,10 @@ const DeepDiveChart = ({ data = [] }) => {
     return `${hh}:${mm}`;
   };
 
-  // Ensure we have the days sorted ascending by date
+  // Sort days
   const sorted = [...data].sort((a, b) => new Date(a.day) - new Date(b.day));
 
-  // If no data, show 5 generic weekdays so chart layout remains stable
+  // Y-axis categories
   const fallbackCategories = ["Mon", "Tue", "Wed", "Thu", "Fri"];
   const categories =
     sorted.length > 0
@@ -608,12 +604,10 @@ const DeepDiveChart = ({ data = [] }) => {
         )
       : fallbackCategories;
 
-  // Build data for ECharts (only IN->OUT intervals are returned by backend)
+  // Build chartData (all intervals per day)
   const chartData = [];
   sorted.forEach((dayItem, dayIndex) => {
-    const intervals = Array.isArray(dayItem.intervals) ? dayItem.intervals : [];
-    // safety: sort intervals by start time
-    intervals
+    (dayItem.intervals || [])
       .slice()
       .sort((a, b) => new Date(a.start) - new Date(b.start))
       .forEach((seg) => {
@@ -622,7 +616,6 @@ const DeepDiveChart = ({ data = [] }) => {
         if (e > s) {
           chartData.push({
             name: "Working Time",
-            // [categoryIndex, startMs, endMs, duration]
             value: [dayIndex, s, e, e - s],
             itemStyle: { color: workingColor },
           });
@@ -630,15 +623,17 @@ const DeepDiveChart = ({ data = [] }) => {
       });
   });
 
-  // X-axis fixed from 08:00 to 23:00 on the reference date
+  // Fixed axis range
   const xAxisMinMs = toRefMs("08:00");
   const xAxisMaxMs = toRefMs("23:00");
 
+  // Custom renderer
   function renderItem(params, api) {
     const categoryIndex = api.value(0);
     const start = api.coord([api.value(1), categoryIndex]);
     const end = api.coord([api.value(2), categoryIndex]);
     const height = api.size([0, 1])[1] * 0.6;
+
     const rectShape = echarts.graphic.clipRectByRect(
       {
         x: start[0],
@@ -654,19 +649,13 @@ const DeepDiveChart = ({ data = [] }) => {
       }
     );
 
-    // Use color from data.itemStyle if present
-    const color =
-      params.data && params.data.itemStyle && params.data.itemStyle.color
-        ? params.data.itemStyle.color
-        : workingColor;
-
     return (
       rectShape && {
         type: "rect",
         transition: ["shape"],
         shape: rectShape,
         style: {
-          fill: color,
+          fill: params.data?.itemStyle?.color || workingColor,
         },
       }
     );
@@ -680,7 +669,7 @@ const DeepDiveChart = ({ data = [] }) => {
       textStyle: { color: textColor, fontSize: 16 },
     },
     tooltip: {
-      formatter: function (params) {
+      formatter: (params) => {
         if (!params.value) return "";
         const start = msToTime(params.value[1]);
         const end = msToTime(params.value[2]);
@@ -728,8 +717,7 @@ const DeepDiveChart = ({ data = [] }) => {
         type: "custom",
         renderItem,
         itemStyle: { opacity: 0.95 },
-        encode: { x: [1, 2], y: 0 },
-        data: chartData,
+        data: chartData, // ✅ no encode → multiple intervals render
       },
     ],
   };
@@ -797,11 +785,12 @@ const TodayWorkingStatusChart = () => {
       },
     ],
     title: {
-      text: "Today's Working Status",
+      text: "Today's Working Status - Overall",
       left: "center",
       top: "5%",
       textStyle: {
         color: textColor, // Dynamic title color
+        fontSize: 14,
       },
     },
   };
@@ -947,11 +936,12 @@ const WeekSummaryChart = () => {
       },
     ],
     title: {
-      text: "Week Summary", // Chart title
+      text: "Week Summary - Overall", // Chart title
       left: "center", // Center the title
       top: "3%", // Position title at the top
       textStyle: {
         color: textColor, // Dynamic title color
+        fontSize: 14,
       },
     },
   };
@@ -1069,11 +1059,12 @@ const MonthSummaryChart = () => {
       },
     ],
     title: {
-      text: "Month Summary", // Chart title
+      text: "Employee's Month Summary", // Chart title
       left: "center", // Center the title
       top: "3%", // Position title at the top
       textStyle: {
         color: textColor, // Dynamic title color
+        fontSize: 14,
       },
     },
   };

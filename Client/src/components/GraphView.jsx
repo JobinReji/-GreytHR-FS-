@@ -67,22 +67,24 @@ export default function GraphView() {
 
   return (
     <div className="flex flex-col items-center justify-between h-[95%] w-full relative bg">
-      <div className="m-2 w-full h-[10%] flex justify-center items-center gap-4">
-        <label className="text-[#ba7c3c] dark:text-[#315e71]">
-          <span className="text-[#ba7c3c] dark:text-[#67c4ed] pl-2">
+      <div className="flex items-center justify-end w-full">
+        <div className="m-2 w-[39%] h-[10%] flex justify-center items-center gap-4">
+          <label className="text-[#ba7c3c] dark:text-[#315e71]">
+            {/* <span className="text-[#ba7c3c] dark:text-[#67c4ed] pl-2">
             Employee
-          </span>
-        </label>
-        <Select
-          defaultValue={selectedOption}
-          onChange={setSelectedOption}
-          options={options}
-          isClearable
-          styles={customStyles}
-          className="mt-2"
-          classNamePrefix="select"
-          placeholder="Select an option"
-        />
+          </span> */}
+          </label>
+          <Select
+            defaultValue={selectedOption}
+            onChange={setSelectedOption}
+            options={options}
+            isClearable
+            styles={customStyles}
+            className="mt-2"
+            classNamePrefix="select"
+            placeholder="Select an employee"
+          />
+        </div>
       </div>
       <div className="w-full h-[80%] flex justify-between">
         <div className="w-[20%] h-full">
